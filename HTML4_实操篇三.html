@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>融合智能 · 实操篇三</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F1E7;
+    --bg-deep:#EDE4D2;
+    --card:#FFFDF8;
+    --ink:#2A241C;
+    --ink-soft:#6B6052;
+    --ink-faint:#9A8F7C;
+    --warm:#B5482F;      /* 人 / 社工判断 */
+    --warm-soft:#E7C9BC;
+    --cool:#3E6E68;      /* AI / 工具 */
+    --cool-soft:#C9DAD3;
+    --rule:#D9CBB0;
+    --gold:#A8842E;
+    --shadow: 0 18px 40px -24px rgba(42,36,28,.35);
+    --serif: "Noto Serif SC", "Source Han Serif SC", serif;
+    --sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    --mono: "JetBrains Mono", "Source Code Pro", monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+    height:100vh;
+    width:100vw;
+  }
+  body.printing{overflow:visible;height:auto;}
+
+  /* ---------- 顶部 chrome ---------- */
+  .chrome-top{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 32px 0;
+    font-family:var(--mono); font-size:11px; letter-spacing:.06em;
+    color:var(--ink-faint); pointer-events:none;
+  }
+  .chrome-top .deck-tag{color:var(--warm); font-weight:600;}
+  .progress-track{
+    position:fixed; top:0; left:0; right:0; height:3px; z-index:60;
+    background:var(--rule);
+  }
+  .progress-fill{
+    height:100%; background:linear-gradient(90deg,var(--warm),var(--gold));
+    width:0%; transition:width .35s ease;
+  }
+  .page-counter{
+    position:fixed; bottom:18px; right:28px; z-index:50;
+    font-family:var(--mono); font-size:12px; color:var(--ink-faint);
+  }
+  .page-counter b{color:var(--ink);}
+
+  /* ---------- 导航按钮 ---------- */
+  .nav-btn{
+    position:fixed; top:50%; transform:translateY(-50%); z-index:55;
+    width:42px;height:42px;border-radius:50%;
+    background:var(--card); border:1px solid var(--rule);
+    color:var(--ink-soft); font-size:18px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer; box-shadow:var(--shadow); transition:opacity .2s, transform .2s;
+    opacity:.55;
+  }
+  .nav-btn:hover{opacity:1; color:var(--warm); transform:translateY(-50%) scale(1.06);}
+  .nav-prev{left:18px;} .nav-next{right:18px;}
+  .nav-btn:focus-visible{outline:2px solid var(--cool); outline-offset:2px;}
+
+  /* ---------- 工具条（编辑/导出） ---------- */
+  .toolbar{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:70;
+    display:flex; gap:8px; background:var(--card); border:1px solid var(--rule);
+    border-radius:999px; padding:6px; box-shadow:var(--shadow);
+    font-family:var(--sans); font-size:13px;
+  }
+  .toolbar button{
+    border:none; background:transparent; padding:8px 14px; border-radius:999px;
+    cursor:pointer; color:var(--ink-soft); font-size:13px; font-family:var(--sans);
+    display:flex; align-items:center; gap:6px; transition:background .2s,color .2s;
+  }
+  .toolbar button:hover{background:var(--bg-deep); color:var(--ink);}
+  .toolbar button.active{background:var(--warm); color:#fff;}
+  .toolbar .sep{width:1px;background:var(--rule);margin:6px 2px;}
+
+  /* ---------- 幻灯片 ---------- */
+  .deck{position:relative; width:100vw; height:100vh;}
+  .slide{
+    position:absolute; inset:0; display:none;
+    align-items:center; justify-content:center;
+    padding:100px 90px 80px;
+  }
+  .slide.active{display:flex;}
+  .slide-inner{max-width:980px; width:100%;}
+  body.printing .slide{
+    display:flex !important; position:relative; height:100vh; page-break-after:always;
+  }
+
+  .eyebrow{ display:none; }
+
+  h1.slide-title{
+    font-family:var(--serif); font-weight:800; color:var(--ink);
+    font-size:40px; line-height:1.28; margin:0 0 28px; letter-spacing:.01em;
+  }
+  h1.slide-title .sub{
+    display:block; font-family:var(--mono); font-weight:500; font-size:16px;
+    color:var(--ink-soft); margin-top:10px; letter-spacing:0;
+  }
+
+  /* ---------- 封面 ---------- */
+  .slide.cover .slide-inner{text-align:center;}
+  .slide.cover .cover-mark{ display:none; }
+  .slide.cover h1{
+    font-family:var(--serif); font-weight:900; font-size:46px; line-height:1.35;
+    margin:0 0 22px; color:var(--ink);
+  }
+  .slide.cover .cover-sub{font-family:var(--mono); font-size:14px; color:var(--ink-soft); margin:6px 0;}
+  .slide.cover .cover-org{
+    margin-top:40px; padding-top:20px; border-top:1px solid var(--rule);
+    font-size:12.5px; color:var(--ink-faint); line-height:1.9;
+  }
+
+  /* ---------- 金句 ---------- */
+  .slide.quote{background:var(--bg-deep);}
+  .slide.quote .slide-inner{text-align:center;}
+  .slide.quote blockquote{
+    font-family:var(--serif); font-weight:700; font-size:34px; line-height:1.65;
+    color:var(--ink); margin:0; position:relative; padding:0 10px;
+  }
+  .slide.quote blockquote::before{content:"“"; color:var(--warm); opacity:.5;}
+  .slide.quote blockquote::after{content:"”"; color:var(--warm); opacity:.5;}
+
+  /* ---------- 正文元素 ---------- */
+  .lead{font-size:19px; line-height:1.85; color:var(--ink-soft); margin:0 0 22px;}
+  ul.plain, ol.plain{margin:0; padding:0; list-style:none;}
+  ul.plain li, ol.plain li{
+    position:relative; padding-left:30px; margin-bottom:14px;
+    font-size:18px; line-height:1.7; color:var(--ink);
+  }
+  ol.plain{counter-reset:step;}
+  ol.plain li::before{
+    counter-increment:step; content:counter(step);
+    position:absolute; left:0; top:1px; width:22px; height:22px; border-radius:50%;
+    background:var(--warm); color:#fff; font-family:var(--mono); font-size:12px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  ul.plain li::before{content:"—"; position:absolute; left:0; color:var(--cool); font-weight:700;}
+  ul.plain.dash-warm li::before{color:var(--warm);}
+
+  .reveal-list li{opacity:.28; transition:opacity .35s;}
+  .reveal-list li.lit{opacity:1;}
+  .reveal-hint{
+    margin-top:18px; font-family:var(--mono); font-size:12px; color:var(--ink-faint);
+  }
+
+  /* ---------- 卡片 / 概念结构 ---------- */
+  .card{
+    background:var(--card); border:1px solid var(--rule); border-radius:14px;
+    padding:22px 24px; box-shadow:var(--shadow);
+  }
+  .card + .card{margin-top:14px;}
+  .card.human{border-left:4px solid var(--warm);}
+  .card.ai{border-left:4px solid var(--cool);}
+  .card .tag{
+    display:inline-flex; align-items:center; gap:6px; font-family:var(--mono);
+    font-size:11px; letter-spacing:.06em; padding:3px 9px; border-radius:999px;
+    margin-bottom:10px;
+  }
+  .card.human .tag{background:var(--warm-soft); color:var(--warm);}
+  .card.ai .tag{background:var(--cool-soft); color:var(--cool);}
+  .card p{margin:0; font-size:16.5px; line-height:1.75; color:var(--ink);}
+  .card p.label{font-family:var(--mono); font-size:12px; color:var(--ink-faint); margin-bottom:4px;}
+
+  .triplet{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+  .triplet .card{padding:18px 18px;}
+
+  /* ---------- 表格 ---------- */
+  table.deck-table{width:100%; border-collapse:collapse; font-size:15.5px;}
+  table.deck-table th, table.deck-table td{
+    border-bottom:1px solid var(--rule); padding:12px 14px; text-align:left; vertical-align:top;
+  }
+  table.deck-table th{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; color:var(--ink-faint);
+    text-transform:uppercase; font-weight:500; border-bottom:1.5px solid var(--ink);
+  }
+  table.deck-table td.kw{font-weight:700; color:var(--warm); font-family:var(--serif);}
+  table.deck-table tr:last-child td{border-bottom:none;}
+  table.deck-table code{
+    background:var(--bg-deep); color:var(--cool); padding:2px 6px; border-radius:5px;
+    font-family:var(--mono); font-size:13px;
+  }
+
+  /* ---------- 对比 ---------- */
+  .compare{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  .compare .col{padding:20px; border-radius:14px;}
+  .compare .col.bad{background:#F3E6DF; border:1px dashed var(--warm);}
+  .compare .col.good{background:var(--cool-soft); border:1px solid var(--cool);}
+  .compare .col h3{margin:0 0 10px; font-family:var(--mono); font-size:13px; letter-spacing:.05em;}
+  .compare .col.bad h3{color:var(--warm);}
+  .compare .col.good h3{color:var(--cool);}
+  .compare .col p, .compare .col li{font-size:15.5px; line-height:1.7; color:var(--ink);}
+  .arrow-result{
+    margin-top:10px; padding-top:10px; border-top:1px dashed var(--rule);
+    font-size:14px; color:var(--ink-soft); font-style:italic;
+  }
+
+  code.inline, .mono{font-family:var(--mono); font-size:.93em; color:var(--cool);}
+  .prompt-block{
+    background:var(--ink); color:#F6F1E7; border-radius:12px; padding:18px 20px;
+    font-family:var(--mono); font-size:14.5px; line-height:1.8; white-space:pre-wrap;
+    box-shadow:var(--shadow);
+  }
+  .prompt-block .lbl{color:#E0A98C; display:block; margin-bottom:6px; font-size:12px; letter-spacing:.05em;}
+
+  /* ---------- 场景标题卡 ---------- */
+  .slide.scene{background:var(--bg-deep);}
+  .scene .scene-num{
+    font-family:var(--serif); font-size:64px; color:var(--warm-soft); font-weight:900;
+    position:absolute; top:50px; right:80px; opacity:.5; line-height:1;
+  }
+  .scene .scene-kicker{font-family:var(--mono); font-size:13px; color:var(--cool); letter-spacing:.1em;}
+  .scene h1{font-family:var(--serif); font-weight:800; font-size:42px; color:var(--ink); margin:14px 0;}
+  .scene .scene-meta{font-family:var(--mono); font-size:13px; color:var(--ink-faint); margin-top:14px;}
+  .badge{
+    display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.06em;
+    padding:4px 10px; border-radius:999px; background:var(--ink); color:var(--bg); margin-top:18px;
+  }
+
+  /* ---------- 媒体占位 ---------- */
+  .media-slot{
+    position:relative; margin-top:18px; border:1.5px dashed var(--ink-faint);
+    border-radius:14px; background:var(--bg-deep); overflow:hidden;
+    min-height:160px; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:border-color .2s, background .2s;
+  }
+  .media-slot:hover{border-color:var(--cool); background:var(--cool-soft);}
+  .media-slot .placeholder-msg{
+    text-align:center; padding:22px; font-family:var(--mono); color:var(--ink-soft); font-size:13px;
+  }
+  .media-slot .placeholder-msg .icon{font-size:26px; display:block; margin-bottom:8px;}
+  .media-slot .placeholder-msg .slot-id{color:var(--warm); font-weight:700;}
+  .media-slot img, .media-slot video{
+    width:100%; height:100%; max-height:340px; object-fit:contain; display:none; background:#000;
+  }
+  .media-slot input[type=file]{display:none;}
+  .media-slot.filled{cursor:default; background:var(--card);}
+  .media-slot.filled .placeholder-msg{display:none;}
+  .media-slot.filled img, .media-slot.filled video{display:block;}
+  .media-slot .clear-btn{
+    position:absolute; top:8px; right:8px; background:rgba(0,0,0,.55); color:#fff;
+    border:none; border-radius:999px; width:26px;height:26px; cursor:pointer; display:none;
+    font-size:13px; z-index:5;
+  }
+  .media-slot.filled:hover .clear-btn{display:block;}
+
+  /* ---------- SVG 图示 ---------- */
+  .diagram-wrap{display:flex; justify-content:center; margin-top:10px;}
+  .diagram-wrap svg{max-width:100%;}
+
+  /* ---------- 编辑模式 ---------- */
+  body.edit-mode [data-editable]{
+    outline:1.5px dashed var(--cool-soft); border-radius:4px; cursor:text;
+  }
+  body.edit-mode [data-editable]:focus{outline:1.5px solid var(--cool); background:rgba(62,110,104,.05);}
+  .edit-hint{
+    display:none; position:fixed; top:48px; left:50%; transform:translateX(-50%); z-index:60;
+    font-family:var(--mono); font-size:11.5px; color:#fff; background:var(--cool);
+    padding:6px 14px; border-radius:999px;
+  }
+  body.edit-mode .edit-hint{display:block;}
+
+  /* ---------- 多图轮播：3D 卡片扇形切换（Coverflow） ---------- */
+  .media-carousel{margin-top:16px;}
+  .car-stage{
+    position:relative; border:1.5px dashed var(--ink-faint); border-radius:16px;
+    background:var(--bg-deep); min-height:330px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .car-stage.has-img{
+    border-style:solid; border-color:#161616; cursor:default;
+    background:radial-gradient(ellipse at center, #2c2c2c 0%, #0e0e0e 75%);
+  }
+  .car-stage .car-empty{text-align:center; padding:22px; font-family:var(--mono); color:var(--ink-soft); font-size:13px; z-index:2;}
+  .car-stage .car-empty .icon{font-size:26px; display:block; margin-bottom:8px;}
+  .car-stage .car-empty .slot-id{color:var(--warm); font-weight:700; display:block; margin-top:6px;}
+  .car-stage.has-img .car-empty{display:none;}
+
+  .car-fan{position:absolute; inset:0; perspective:1300px;}
+  .car-card{
+    position:absolute; left:50%; top:50%; width:188px; height:252px;
+    margin-left:-94px; margin-top:-126px; border-radius:13px; overflow:hidden;
+    box-shadow:0 22px 42px -16px rgba(0,0,0,.6); cursor:pointer;
+    transition:transform .5s cubic-bezier(.22,.68,0,1.02), opacity .4s ease;
+  }
+  .car-card img{width:100%; height:100%; object-fit:cover; display:block;}
+  .car-card[data-offset="0"]{ transform:translateX(0) scale(1) rotateY(0deg); z-index:50; cursor:default;
+    box-shadow:0 30px 55px -14px rgba(0,0,0,.65), 0 0 0 2.5px var(--gold);}
+  .car-card[data-offset="-1"]{ transform:translateX(-148px) scale(.8) rotateY(24deg); z-index:40; opacity:.88;}
+  .car-card[data-offset="1"]{ transform:translateX(148px) scale(.8) rotateY(-24deg); z-index:40; opacity:.88;}
+  .car-card[data-offset="-2"]{ transform:translateX(-256px) scale(.6) rotateY(32deg); z-index:30; opacity:.5;}
+  .car-card[data-offset="2"]{ transform:translateX(256px) scale(.6) rotateY(-32deg); z-index:30; opacity:.5;}
+
+  .car-nav{
+    position:absolute; top:50%; transform:translateY(-50%); width:38px;height:38px;border-radius:50%;
+    background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.25); font-size:18px; cursor:pointer; display:none;
+    align-items:center; justify-content:center; backdrop-filter:blur(3px); transition:background .2s; z-index:60;
+  }
+  .car-nav:hover{background:var(--warm); border-color:var(--warm);}
+  .car-stage.has-multi .car-nav{display:flex;}
+  .car-prev{left:14px;} .car-next{right:14px;}
+  .car-remove{
+    position:absolute; top:10px; right:10px; width:26px;height:26px; border-radius:50%;
+    background:rgba(0,0,0,.5); color:#fff; border:none; cursor:pointer; display:none;
+    align-items:center; justify-content:center; font-size:12px; z-index:65;
+  }
+  .car-stage.has-img .car-remove{display:flex;}
+  .car-counter{
+    position:absolute; bottom:10px; right:14px; font-family:var(--mono); font-size:11px;
+    color:#fff; background:rgba(0,0,0,.45); padding:3px 9px; border-radius:999px; display:none; z-index:60;
+  }
+  .car-stage.has-multi .car-counter{display:block;}
+  .car-dots{display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin-top:12px;}
+  .car-dots span{width:6px;height:6px;border-radius:50%; background:var(--rule); cursor:pointer; transition:.2s; flex:none;}
+  .car-dots span.active{background:var(--warm); width:16px; border-radius:4px;}
+  .car-add{
+    margin-top:10px; font-family:var(--mono); font-size:12px; border:1px dashed var(--ink-faint);
+    background:transparent; color:var(--ink-soft); padding:7px 14px; border-radius:999px; cursor:pointer;
+  }
+  .car-add:hover{border-color:var(--cool); color:var(--cool);}
+
+  @media (max-width:860px){
+    .car-card{width:120px; height:160px; margin-left:-60px; margin-top:-80px;}
+    .car-card[data-offset="-1"]{transform:translateX(-86px) scale(.78) rotateY(22deg);}
+    .car-card[data-offset="1"]{transform:translateX(86px) scale(.78) rotateY(-22deg);}
+    .car-card[data-offset="-2"]{transform:translateX(-140px) scale(.55) rotateY(30deg);}
+    .car-card[data-offset="2"]{transform:translateX(140px) scale(.55) rotateY(-30deg);}
+  }
+
+  @media print{
+    .chrome-top,.nav-btn,.toolbar,.page-counter,.progress-track,.edit-hint{display:none !important;}
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:860px){
+    .slide{padding:90px 28px 80px;}
+    h1.slide-title{font-size:28px;}
+    .slide.cover h1{font-size:30px;}
+    .slide.quote blockquote{font-size:24px;}
+    .triplet{grid-template-columns:1fr;}
+    .compare{grid-template-columns:1fr;}
+    table.deck-table{font-size:13px;}
+  }
+</style>
+
+</head>
+<body>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+<div class="chrome-top"><span class="deck-tag">HTML 4</span><span>实操篇三：连上你的世界、让它持续干活</span></div>
+<div class="edit-hint">编辑模式已开启 — 点击虚线框文字可直接修改</div>
+<div class="deck" id="deck">
+<!-- ===== P4-1 场景标题卡 ===== -->
+<section class="slide scene active">
+  <div class="scene-num">04</div>
+  <div class="slide-inner">
+    <p class="scene-kicker" data-editable contenteditable="false">场景四 · 科研与教学</p>
+    <h1 data-editable contenteditable="false">让 AI 的引用有据可查：接上你的个人文献库</h1>
+    <p class="scene-meta" data-editable contenteditable="false">工具：Zotero 7 + MCP</p>
+    <div class="badge">观摩演示</div>
+  </div>
+</section>
+
+<!-- ===== P4-2 MCP vs Skill ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">对比</p>
+    <h1 class="slide-title" data-editable contenteditable="false">两个易混的词：MCP 和 Skill</h1>
+    <table class="deck-table">
+      <tr><th>MCP</th><th>Skill</th></tr>
+      <tr><td data-editable contenteditable="false">连工具</td><td data-editable contenteditable="false">给规则</td></tr>
+      <tr><td data-editable contenteditable="false">让 AI 能读 Excel、查网、连数据库</td><td data-editable contenteditable="false">让 AI 知道按什么方法论做</td></tr>
+      <tr><td data-editable contenteditable="false">给 AI 配"手和眼"</td><td data-editable contenteditable="false">给 AI 一本"操作手册"</td></tr>
+    </table>
+    <p class="lead" style="margin-top:14px;" data-editable contenteditable="false">一句话——MCP 给行动能力，Skill 给行动方法，二者配合用</p>
+  </div>
+</section>
+
+<!-- ===== P4-3 Zotero+MCP ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">演示</p>
+    <h1 class="slide-title" data-editable contenteditable="false">让引用有据可查，不再凭空编造</h1>
+    <div class="compare">
+      <div class="col bad"><h3>痛点</h3><p data-editable contenteditable="false">AI 答学术问题爱编文献</p></div>
+      <div class="col good"><h3>做法</h3><p data-editable contenteditable="false">Zotero 建个人文献库（导入你审过的论文）→ 经 MCP 让 AI 直接读这个库 → 它只从"你审过的文献"里引用</p></div>
+    </div>
+    <p class="lead" style="margin-top:14px;" data-editable contenteditable="false">对比：接入文献库前 vs 后，引用是否查得到</p>
+    <div class="media-slot" data-slot="素材：Zotero+MCP演示录屏">
+      <input type="file" accept="image/*,video/*">
+      <div class="placeholder-msg"><span class="icon">🎬</span>点击上传截图或录屏<br><span class="slot-id">【素材：Zotero + MCP 精简演示录屏】</span></div>
+      <img alt=""><video></video><button class="clear-btn">✕</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P4-4 边界 ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">清单</p>
+    <h1 class="slide-title" data-editable contenteditable="false">用之前要知道的边界</h1>
+    <ul class="plain">
+      <li data-editable contenteditable="false">前提：Zotero 7+、已建个人文献库、能做基本 MCP 配置（或找技术支持）</li>
+      <li data-editable contenteditable="false">PubMed 可接入（医学健康文献）；知网不可接入（机构权限 + 反爬）</li>
+      <li data-editable contenteditable="false">研究锚点：文献计量、向量嵌入做文献相似度的论文（DOI 见附件）</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== P4-5 场景标题卡 ===== -->
+<section class="slide scene">
+  <div class="scene-num">05</div>
+  <div class="slide-inner">
+    <p class="scene-kicker" data-editable contenteditable="false">场景五 · 让 AI 持续替你干活</p>
+    <h1 data-editable contenteditable="false">运行框架 + Skill + 项目语境 + 定时自动化</h1>
+    <div class="badge">观摩演示</div>
+  </div>
+</section>
+
+<!-- ===== P4-5b 前沿AI ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">概念</p>
+    <h1 class="slide-title" data-editable contenteditable="false">前沿 AI 长什么样：Claude Code、Codex 这类"能干活的 app"</h1>
+    <ul class="plain">
+      <li data-editable contenteditable="false">读你整个文件夹、改文件、写并运行代码、连工具、预览结果</li>
+      <li data-editable contenteditable="false">自己一步步把活干完，还能多任务并行</li>
+    </ul>
+    <p class="lead" data-editable contenteditable="false">代表：<b class="mono">Claude Code</b>（已升级为桌面 app）、<b class="mono">Codex</b>（OpenAI）、<b class="mono">Qwen Code</b>、<b class="mono">Kimi Code</b></p>
+    <div class="media-slot" data-slot="素材：Claude Code或Codex截图">
+      <input type="file" accept="image/*,video/*">
+      <div class="placeholder-msg"><span class="icon">🖼️</span>点击上传截图<br><span class="slot-id">【素材：Claude Code 或 Codex app 界面截图】</span></div>
+      <img alt=""><video></video><button class="clear-btn">✕</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P4-5c 接国内模型 ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">清单</p>
+    <h1 class="slide-title" data-editable contenteditable="false">用得起的办法：给这些 app 接上国内模型</h1>
+    <ul class="plain">
+      <li data-editable contenteditable="false">包月"Coding Plan"：几十元/月起（如智谱 GLM、火山方舟、阿里云百炼、Kimi 等），比按量便宜很多</li>
+      <li data-editable contenteditable="false">更省：部分平台有免费额度或免费档可先试</li>
+      <li data-editable contenteditable="false">国产原生框架更省事：Qwen Code / Kimi Code 直接配自家模型</li>
+      <li data-editable contenteditable="false">其他更低门槛：vibe coding 类工具、零代码智能体平台（如扣子）</li>
+    </ul>
+    <table class="deck-table" style="margin-top:14px;">
+      <tr><th>厂商</th><th>月费（示例，以官网为准）</th><th>支持工具</th></tr>
+      <tr><td class="kw" data-editable contenteditable="false">智谱 GLM</td><td data-editable contenteditable="false">¥20 起</td><td data-editable contenteditable="false">Claude Code / Codex 等</td></tr>
+      <tr><td class="kw" data-editable contenteditable="false">火山方舟</td><td data-editable contenteditable="false">按量 / 套餐</td><td data-editable contenteditable="false">主流 Harness</td></tr>
+      <tr><td class="kw" data-editable contenteditable="false">Kimi</td><td data-editable contenteditable="false">Kimi Code 自带</td><td data-editable contenteditable="false">Kimi Code</td></tr>
+    </table>
+    <p class="lead" style="margin-top:10px;" data-editable contenteditable="false">配置就是改两处：模型地址（Base URL）+ 密钥（API Key）</p>
+  </div>
+</section>
+
+<!-- ===== P4-6 Skill概念 ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">概念</p>
+    <h1 class="slide-title" data-editable contenteditable="false">Skill：把你的专业规则，一次性教给 AI</h1>
+    <p class="lead" data-editable contenteditable="false">Skill = 一份写好的"工作手册"，告诉 AI 遇到某类任务该按什么方法、什么标准做</p>
+    <div class="card ai"><span class="tag">区别</span><p data-editable contenteditable="false">和普通提示词的区别：提示词每次重写；Skill 写一次，随时调用、自动加载</p></div>
+    <div class="card human"><span class="tag">价值</span><p data-editable contenteditable="false">让 AI 每次都按"你的专业标准"来，而不是每次碰运气</p></div>
+  </div>
+</section>
+
+<!-- ===== P4-6b Skill本质 ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">概念</p>
+    <h1 class="slide-title" data-editable contenteditable="false">Skill 长什么样、为什么这么"聪明"</h1>
+    <ul class="plain">
+      <li data-editable contenteditable="false">它就是一个文件夹，核心是一个 <code class="mono">SKILL.md</code>：名称 + 描述 + 操作指令（可再附脚本、模板、资料）</li>
+      <li data-editable contenteditable="false">聪明在"渐进式披露"：AI 平时只看"名称+描述"这一句话，只有判断当前任务用得上，才加载完整指令和文件</li>
+      <li data-editable contenteditable="false">它是开放标准：同一个 Skill 能在 Claude.ai/桌面端、API、Claude Code 等多处通用（agentskills.io）</li>
+    </ul>
+    <div class="media-slot" data-slot="素材：SKILL.md截图">
+      <input type="file" accept="image/*,video/*">
+      <div class="placeholder-msg"><span class="icon">🖼️</span>点击上传截图<br><span class="slot-id">【素材：真实 SKILL.md 截图】</span></div>
+      <img alt=""><video></video><button class="clear-btn">✕</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P4-7 做一个Skill ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">概念</p>
+    <h1 class="slide-title" data-editable contenteditable="false">自己做一个 Skill，关键就四件事</h1>
+    <ol class="plain">
+      <li data-editable contenteditable="false">名称 + 描述（AI 据此判断何时该用它）</li>
+      <li data-editable contenteditable="false">角色设定（扮演谁、什么专业背景）</li>
+      <li data-editable contenteditable="false">操作流程（第一步做什么、第二步做什么）</li>
+      <li data-editable contenteditable="false"><b style="color:#B5482F">硬护栏</b>（绝不可做：如编造数据、编造文献）</li>
+    </ol>
+    <div class="diagram-wrap" style="margin-top:10px;">
+      <svg viewBox="0 0 700 60" width="700" height="60">
+        <g font-family="Noto Sans SC" font-size="12">
+          <rect x="0" y="14" width="90" height="34" rx="6" fill="#EDE4D2"/><text x="45" y="36" text-anchor="middle" fill="#2A241C">读数据</text>
+          <rect x="105" y="14" width="90" height="34" rx="6" fill="#EDE4D2"/><text x="150" y="36" text-anchor="middle" fill="#2A241C">查质量</text>
+          <rect x="210" y="14" width="100" height="34" rx="6" fill="#C9DAD3"/><text x="260" y="36" text-anchor="middle" fill="#2A241C">描述统计</text>
+          <rect x="325" y="14" width="100" height="34" rx="6" fill="#C9DAD3"/><text x="375" y="36" text-anchor="middle" fill="#2A241C">分层分析</text>
+          <rect x="440" y="14" width="80" height="34" rx="6" fill="#3E6E68"/><text x="480" y="36" text-anchor="middle" fill="#fff">出图</text>
+          <rect x="535" y="14" width="90" height="34" rx="6" fill="#B5482F"/><text x="580" y="36" text-anchor="middle" fill="#fff">出报告</text>
+        </g>
+      </svg>
+    </div>
+    <p class="lead" style="margin-top:6px;" data-editable contenteditable="false">例（数据分析 Skill）：硬护栏——不编数据、缺失值如实标注</p>
+    <div class="media-slot" data-slot="素材：日程记录Skill截图">
+      <input type="file" accept="image/*,video/*">
+      <div class="placeholder-msg"><span class="icon">🖼️</span>点击上传截图<br><span class="slot-id">【素材：老师自建"日程记录 Skill"截图】</span></div>
+      <img alt=""><video></video><button class="clear-btn">✕</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P4-8 现成Skill ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">清单</p>
+    <h1 class="slide-title" data-editable contenteditable="false">不必都自己写：几个权威好用的现成 Skill</h1>
+    <table class="deck-table">
+      <tr><th>Skill</th><th>用途</th></tr>
+      <tr><td class="kw">pptx</td><td data-editable contenteditable="false">把内容直接做成规范 PPT（培训、课件、汇报）</td></tr>
+      <tr><td class="kw">docx</td><td data-editable contenteditable="false">生成规范 Word（公文、报告、项目书）</td></tr>
+      <tr><td class="kw">xlsx</td><td data-editable contenteditable="false">生成/处理 Excel（台账、统计表）</td></tr>
+      <tr><td class="kw">pdf</td><td data-editable contenteditable="false">读取/生成/合并 PDF（政策、资料归档）</td></tr>
+    </table>
+    <p class="lead" style="margin-top:10px;" data-editable contenteditable="false">用法理念：先找现成权威 Skill，没有再自建</p>
+    <div class="media-slot" data-slot="素材：pptx Skill演示录屏">
+      <input type="file" accept="image/*,video/*">
+      <div class="placeholder-msg"><span class="icon">🎬</span>点击上传录屏<br><span class="slot-id">【素材：pptx Skill 演示录屏，大纲→成稿 PPT】</span></div>
+      <img alt=""><video></video><button class="clear-btn">✕</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P4-9 定时自动化 ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">概念 · 演示</p>
+    <h1 class="slide-title" data-editable contenteditable="false">让它定时自动干活：政策 / 文献周报</h1>
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 700 220" width="700" height="220">
+        <g font-family="Noto Sans SC">
+          <rect x="40" y="160" width="180" height="40" rx="8" fill="#EDE4D2"/><text x="130" y="184" text-anchor="middle" font-size="13" fill="#2A241C">① 官方邮件提醒</text>
+          <rect x="260" y="110" width="180" height="40" rx="8" fill="#C9DAD3"/><text x="350" y="134" text-anchor="middle" font-size="13" fill="#2A241C">② RSS 阅读器汇总</text>
+          <rect x="480" y="50" width="190" height="40" rx="8" fill="#B5482F"/><text x="575" y="74" text-anchor="middle" font-size="13" fill="#fff">③ AI 定时抓取+摘要</text>
+        </g>
+        <path d="M130 160 L350 110 L575 50" fill="none" stroke="#A8842E" stroke-width="2" stroke-dasharray="4 5"/>
+        <text x="575" y="30" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#B5482F">最省心</text>
+        <text x="130" y="210" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#9A8F7C">最省事 / 最可靠</text>
+      </svg>
+    </div>
+    <p class="lead" data-editable contenteditable="false">"自动化"就在第 3 级：让一个能定时运行的 agent（如 Claude Code / Codex），每周自动去公开官方源抓取、按你的主题筛选、生成中文摘要发给你</p>
+    <ul class="plain">
+      <li data-editable contenteditable="false">两条线：研究主题（孤独症家庭、留守儿童…）/ 政策新闻（民政、卫健、救助…）</li>
+      <li data-editable contenteditable="false">边界：只订阅公开合法信源；知网不行；不爬登录/付费内容</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== P4-10 进阶：专属知识库 ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">概念 · 进阶</p>
+    <h1 class="slide-title" data-editable contenteditable="false">【进阶】给 AI 一个"专属知识库"，让它只按你的资料回答</h1>
+    <div class="compare">
+      <div class="col bad"><h3>痛点</h3><p data-editable contenteditable="false">通用 AI 不了解你机构的政策、规范、案例，容易答得泛、甚至编</p></div>
+      <div class="col good"><h3>做法</h3><p data-editable contenteditable="false">把政策文件、服务规范、案例模板做成"知识库"，让 AI 只基于这些资料回答（背后是"按意思检索"+ 嵌入）</p></div>
+    </div>
+    <p class="lead" style="margin-top:14px;" data-editable contenteditable="false">怎么搭：Claude 的 Projects 知识、扣子知识库，或本地 RAG——和场景四"接 Zotero 文献库"同一底层逻辑，这次面向机构日常资料</p>
+    <div class="diagram-wrap" style="margin-top:6px;">
+      <svg viewBox="0 0 600 60" width="600" height="60">
+        <g font-family="Noto Sans SC" font-size="12">
+          <rect x="0" y="14" width="150" height="34" rx="6" fill="#EDE4D2"/><text x="75" y="36" text-anchor="middle" fill="#2A241C">上传资料</text>
+          <rect x="200" y="14" width="200" height="34" rx="6" fill="#3E6E68"/><text x="300" y="36" text-anchor="middle" fill="#fff">AI 据此回答</text>
+          <rect x="450" y="14" width="150" height="34" rx="6" fill="#B5482F"/><text x="525" y="36" text-anchor="middle" fill="#fff">标出处</text>
+          <text x="170" y="36" fill="#9A8F7C">→</text><text x="420" y="36" fill="#9A8F7C">→</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P4-11 进阶：GitHub ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">概念 · 进阶</p>
+    <h1 class="slide-title" data-editable contenteditable="false">【进阶】用 GitHub 管住你的项目，让 Claude Code 替你打理</h1>
+    <ul class="plain">
+      <li data-editable contenteditable="false">GitHub 是什么：放代码/文档的"云端仓库"，自带版本管理（改错了能回退）、协作、公开分享</li>
+      <li data-editable contenteditable="false">对社工有什么用：课题材料、Skill、HTML 讲稿、数据脚本，都能存进去、留版本、和合作者共享</li>
+      <li data-editable contenteditable="false">省心点：你不用记命令——让 Claude Code 帮你提交、整理、写说明</li>
+    </ul>
+    <div class="media-slot" data-slot="素材：GitHub仓库截图">
+      <input type="file" accept="image/*,video/*">
+      <div class="placeholder-msg"><span class="icon">🖼️</span>点击上传截图<br><span class="slot-id">【素材：GitHub 仓库界面截图】</span></div>
+      <img alt=""><video></video><button class="clear-btn">✕</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== P4-12 进阶：GitHub Pages ===== -->
+<section class="slide">
+  <div class="slide-inner">
+    <p class="eyebrow">演示 · 进阶 · 收尾</p>
+    <h1 class="slide-title" data-editable contenteditable="false">【进阶】把今天这套 HTML，一键变成谁都能打开的网址</h1>
+    <ul class="plain">
+      <li data-editable contenteditable="false">GitHub Pages：把一个 HTML 文件放上 GitHub，就能免费、永久生成一个公开网址</li>
+      <li data-editable contenteditable="false">今天这套 HTML 培训稿，可以挂上去，变成一个链接，发给谁都能直接看</li>
+    </ul>
+    <p class="lead" style="margin-top:10px;text-align:center;font-family:var(--mono);" data-editable contenteditable="false">从"做了个 HTML 文件"，升级到"发布了一个网站"</p>
+    <div class="media-slot" data-slot="素材：GitHub Pages部署链接截图">
+      <input type="file" accept="image/*,video/*">
+      <div class="placeholder-msg"><span class="icon">🖼️</span>点击上传截图<br><span class="slot-id">【素材：部署成 GitHub Pages 的链接/截图】</span></div>
+      <img alt=""><video></video><button class="clear-btn">✕</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<button class="nav-btn nav-prev" id="navPrev" aria-label="上一页">&lsaquo;</button>
+<button class="nav-btn nav-next" id="navNext" aria-label="下一页">&rsaquo;</button>
+<div class="page-counter" id="pageCounter"></div>
+<div class="toolbar">
+  <button id="toggleEdit">&#9998; 编辑模式</button>
+  <div class="sep"></div>
+  <button id="exportHtml">&#11015; 导出HTML</button>
+  <div class="sep"></div>
+  <button id="printDeck">&#128424; 打印</button>
+</div>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var idx = 0;
+  var fill = document.getElementById('progressFill');
+  var counter = document.getElementById('pageCounter');
+
+  function render(){
+    slides.forEach(function(s,i){ s.classList.toggle('active', i===idx); });
+    if(fill) fill.style.width = (((idx+1)/slides.length)*100) + '%';
+    if(counter) counter.innerHTML = '<b>' + String(idx+1).padStart(2,'0') + '</b> / ' + String(slides.length).padStart(2,'0');
+  }
+  function go(n){
+    idx = Math.max(0, Math.min(slides.length-1, n));
+    render();
+  }
+  window.__deckGo = go;
+  document.getElementById('navPrev').addEventListener('click', function(){ go(idx-1); });
+  document.getElementById('navNext').addEventListener('click', function(){ go(idx+1); });
+
+  document.addEventListener('keydown', function(e){
+    if(document.activeElement && document.activeElement.isContentEditable) return;
+    if(e.key==='ArrowRight' || e.key===' ' || e.key==='PageDown'){ e.preventDefault(); go(idx+1); }
+    if(e.key==='ArrowLeft' || e.key==='PageUp'){ e.preventDefault(); go(idx-1); }
+    if(e.key==='Home'){ go(0); }
+    if(e.key==='End'){ go(slides.length-1); }
+  });
+
+  /* 逐行点亮列表：点击列表区域推进 */
+  document.querySelectorAll('.reveal-list').forEach(function(list){
+    var items = Array.prototype.slice.call(list.querySelectorAll('li'));
+    var n = 0;
+    function paint(){ items.forEach(function(li,i){ li.classList.toggle('lit', i<n); }); }
+    list.addEventListener('click', function(){
+      n = (n>=items.length) ? 0 : n+1;
+      paint();
+    });
+    paint();
+  });
+
+  /* ---------- 媒体占位：点击上传图片/视频 ---------- */
+  document.querySelectorAll('.media-slot').forEach(function(slot){
+    var input = slot.querySelector('input[type=file]');
+    var img = slot.querySelector('img');
+    var video = slot.querySelector('video');
+    var clearBtn = slot.querySelector('.clear-btn');
+    slot.addEventListener('click', function(e){
+      if(e.target === clearBtn) return;
+      if(slot.classList.contains('filled')) return;
+      input.click();
+    });
+    input.addEventListener('change', function(){
+      var file = input.files[0];
+      if(!file) return;
+      var reader = new FileReader();
+      reader.onload = function(ev){
+        var dataUrl = ev.target.result;
+        if(file.type.indexOf('video') === 0 && video){
+          video.src = dataUrl; video.style.display='block'; video.setAttribute('controls','');
+          if(img) img.style.display='none';
+        } else if(img){
+          img.src = dataUrl; img.style.display='block';
+          if(video) video.style.display='none';
+        }
+        slot.classList.add('filled');
+      };
+      reader.readAsDataURL(file);
+    });
+    if(clearBtn){
+      clearBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        slot.classList.remove('filled');
+        if(img){ img.style.display='none'; img.removeAttribute('src'); }
+        if(video){ video.style.display='none'; video.removeAttribute('src'); }
+        input.value = '';
+      });
+    }
+  });
+
+  /* ---------- 编辑模式 ---------- */
+  var editBtn = document.getElementById('toggleEdit');
+  if(editBtn){
+    editBtn.addEventListener('click', function(){
+      document.body.classList.toggle('edit-mode');
+      editBtn.classList.toggle('active');
+      var on = document.body.classList.contains('edit-mode');
+      document.querySelectorAll('[data-editable]').forEach(function(el){
+        el.setAttribute('contenteditable', on ? 'true' : 'false');
+      });
+    });
+  }
+
+  /* ---------- 导出当前 HTML ---------- */
+  var exportBtn = document.getElementById('exportHtml');
+  if(exportBtn){
+    exportBtn.addEventListener('click', function(){
+      var clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('[data-editable]').forEach(function(el){ el.removeAttribute('contenteditable'); });
+      clone.querySelector('body').classList.remove('edit-mode');
+      var editBtnClone = clone.querySelector('#toggleEdit');
+      if(editBtnClone) editBtnClone.classList.remove('active');
+      var html = '<!DOCTYPE html>\n' + clone.outerHTML;
+      var blob = new Blob([html], {type:'text/html'});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (document.title || 'slide').replace(/\s+/g,'_') + '_已编辑.html';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    });
+  }
+
+  var printBtn = document.getElementById('printDeck');
+  if(printBtn){
+    printBtn.addEventListener('click', function(){
+      document.body.classList.add('printing');
+      window.print();
+      setTimeout(function(){ document.body.classList.remove('printing'); }, 300);
+    });
+  }
+
+  /* ---------- 多图轮播：3D 卡片扇形切换，居中放大、两侧渐隐 ---------- */
+  document.querySelectorAll('.media-carousel').forEach(function(car){
+    var stage = car.querySelector('.car-stage');
+    var fan = car.querySelector('.car-fan');
+    var store = car.querySelector('.car-store');
+    var dots = car.querySelector('.car-dots');
+    var counter = car.querySelector('.car-counter');
+    var input = car.querySelector('input[type=file]');
+    var addBtn = car.querySelector('.car-add');
+    var prevBtn = car.querySelector('.car-prev');
+    var nextBtn = car.querySelector('.car-next');
+    var removeBtn = car.querySelector('.car-remove');
+    var current = 0;
+    var VISIBLE_RANGE = 2;
+
+    function items(){ return Array.prototype.slice.call(store.children); }
+
+    function paint(){
+      var list = items();
+      stage.classList.toggle('has-img', list.length>0);
+      stage.classList.toggle('has-multi', list.length>1);
+      if(list.length===0){ current=0; }
+      else{
+        if(current>=list.length) current=list.length-1;
+        if(current<0) current=0;
+      }
+      if(counter) counter.textContent = list.length ? (current+1)+' / '+list.length : '';
+
+      fan.innerHTML = '';
+      list.forEach(function(im,i){
+        var offset = i-current;
+        if(Math.abs(offset) > VISIBLE_RANGE) return;
+        var card = document.createElement('div');
+        card.className = 'car-card';
+        card.setAttribute('data-offset', offset);
+        var img = document.createElement('img');
+        img.src = im.src; img.alt = '';
+        card.appendChild(img);
+        if(offset !== 0){
+          card.addEventListener('click', function(ev){ ev.stopPropagation(); current = i; paint(); });
+        }
+        fan.appendChild(card);
+      });
+
+      dots.innerHTML = '';
+      list.forEach(function(im,i){
+        var d = document.createElement('span');
+        if(i===current) d.classList.add('active');
+        d.addEventListener('click', function(ev){ ev.stopPropagation(); current=i; paint(); });
+        dots.appendChild(d);
+      });
+    }
+
+    stage.addEventListener('click', function(){
+      if(!stage.classList.contains('has-img')) input.click();
+    });
+    addBtn.addEventListener('click', function(ev){ ev.stopPropagation(); input.click(); });
+    input.addEventListener('change', function(){
+      var files = Array.prototype.slice.call(input.files);
+      if(!files.length) return;
+      var remaining = files.length;
+      files.forEach(function(file){
+        var reader = new FileReader();
+        reader.onload = function(ev){
+          var im = document.createElement('img');
+          im.src = ev.target.result;
+          store.appendChild(im);
+          remaining--;
+          if(remaining===0){ current = items().length-1; paint(); }
+        };
+        reader.readAsDataURL(file);
+      });
+      input.value='';
+    });
+    prevBtn.addEventListener('click', function(ev){ ev.stopPropagation(); current=(current-1+items().length)%items().length; paint(); });
+    nextBtn.addEventListener('click', function(ev){ ev.stopPropagation(); current=(current+1)%items().length; paint(); });
+    removeBtn.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var list = items();
+      if(list[current]) list[current].remove();
+      paint();
+    });
+
+    var touchX=null;
+    stage.addEventListener('touchstart', function(e){ touchX=e.touches[0].clientX; });
+    stage.addEventListener('touchend', function(e){
+      if(touchX===null) return;
+      var dx = e.changedTouches[0].clientX - touchX;
+      if(Math.abs(dx)>40 && items().length>1){ dx<0 ? nextBtn.click() : prevBtn.click(); }
+      touchX=null;
+    });
+
+    paint();
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
