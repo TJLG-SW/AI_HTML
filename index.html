@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+  <html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI辅助社会工作培训资料</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+}
+    .header {
+            text-align: center;
+      color: white;
+      margin-bottom: 40px;
+}
+    .header h1 {
+            font-size: 2.2rem;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      margin-bottom: 10px;
+}
+    .header p {
+            font-size: 1rem;
+      opacity: 0.85;
+}
+    .cards {
+            display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      max-width: 1000px;
+      width: 100%;
+      }
+    .card {
+            background: white;
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+}
+    .card:hover {
+            transform: translateY(-6px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.18);
+}
+    .card-icon {
+            width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      margin-bottom: 18px;
+}
+    .card:nth-child(1) .card-icon { background: #EEF2FF; }
+          .card:nth-child(2) .card-icon { background: #FFF3E0; }
+          .card:nth-child(3) .card-icon { background: #E8F5E9; }
+          .card:nth-child(4) .card-icon { background: #FCE4EC; }
+          .card:nth-child(5) .card-icon { background: #E3F2FD; }
+          .card-num {
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            opacity: 0.45;
+            margin-bottom: 6px;
+      }
+          .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 10px;
+      }
+          .card-desc {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.6;
+      }
+          .card-arrow {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: #764ba2;
+            font-weight: bold;
+      }
+          footer {
+            margin-top: 48px;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.85rem;
+      }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>AI 辅助社会工作培训资料</h1>
+          <p>关于人工智能在社会工作领域应用的系列培训内容</p>
+        </div>
+        <div class="cards">
+          <a class="card" href="HTML1_认知篇.html">
+            <div class="card-icon">🧠</div>
+            <div class="card-num">第一篇</div>
+            <div class="card-title">认知篇</div>
+            <div class="card-desc">了解人工智能的基本概念与原理，建立对AI的正确认知。</div>
+            <div class="card-arrow">→</div>
+          </a>
+          <a class="card" href="HTML2_实操篇一 .html">
+            <div class="card-icon">💻</div>
+            <div class="card-num">第二篇</div>
+            <div class="card-title">实操篇（一）</div>
+            <div class="card-desc">动手实践AI工具的基础操作，掌握入门技能与使用方法。</div>
+            <div class="card-arrow">→</div>
+          </a>
+          <a class="card" href="HTML3_实操篇二.html">
+            <div class="card-icon">🛠️</div>
+            <div class="card-num">第三篇</div>
+            <div class="card-title">实操篇（二）</div>
+            <div class="card-desc">深入探索AI工具的进阶应用，提升实际操作能力。</div>
+            <div class="card-arrow">→</div>
+          </a>
+          <a class="card" href="HTML4_实操篇三.html">
+            <div class="card-icon">🚀</div>
+            <div class="card-num">第四篇</div>
+            <div class="card-title">实操篇（三）</div>
+            <div class="card-desc">综合运用AI技能解决社会工作中的实际场景与问题。</div>
+            <div class="card-arrow">→</div>
+          </a>
+          <a class="card" href="HTML5_倡议篇.html">
+            <div class="card-icon">📢</div>
+            <div class="card-num">第五篇</div>
+            <div class="card-title">倡议篇</div>
+            <div class="card-desc">推动AI在社会工作领域的负责任应用，倡导技术向善。</div>
+            <div class="card-arrow">→</div>
+          </a>
+        </div>
+        <footer>© 2025 TJLG-SW · AI辅助社会工作培训项目</footer>
+      </body>
+      </html>
